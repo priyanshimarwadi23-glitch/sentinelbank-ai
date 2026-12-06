@@ -371,6 +371,9 @@ def create_app(
     @app.get("/api/events")
     @login_required
     def event_stream(user: dict[str, Any]):
+        if os.environ.get("DISABLE_SSE", "0") == "1" or os.environ.get("PYTHONANYWHERE_DOMAIN"):
+            return Response("", status=204)
+
         once = request.args.get("once", "0") == "1"
 
         @stream_with_context

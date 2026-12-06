@@ -93,6 +93,15 @@ function connectSse() {
     }, 350);
   });
   sseSource.onerror = () => {
+    if (sseSource && sseSource.readyState === EventSource.CLOSED) {
+      sseSource.close();
+      sseSource = null;
+      if (pill) {
+        pill.textContent = "Standard Mode";
+        pill.className = "pill pill-safe";
+      }
+      return;
+    }
     if (pill) {
       pill.textContent = "Reconnecting";
       pill.className = "pill pill-warn";
