@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: sentinelbank-ai
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn --bind 0.0.0.0:$PORT --workers 1 --threads 8 app:app
+    healthCheckPath: /
+    envVars:
+      - key: FLASK_SECRET_KEY
+        generateValue: true
+      - key: CARD_TOKEN_SALT
+        generateValue: true
+      - key: HTTPS_ENABLED
+        value: "1"

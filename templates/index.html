@@ -1,0 +1,1096 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="csrf-token" content="{{ csrf_token }}" />
+  <title>SentinelBank AI — Bank Management, Approval Workflow &amp; Fraud Detection</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+  <!-- Topbar -->
+  <header class="topbar">
+    <div class="topbar-brand">
+      <div class="brand-badge">SB</div>
+      <div>
+        <h1>SentinelBank AI</h1>
+        <p id="topbar-subtitle">Bank Management System • Super Admin, Admin &amp; Customer Portals</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <div class="theme-pills" role="group" aria-label="Color Themes">
+        <button type="button" class="theme-pill active" data-theme-choice="aurora" title="Aurora Cyan-Violet"><span class="swatch sw-aurora"></span>Aurora</button>
+        <button type="button" class="theme-pill" data-theme-choice="emerald" title="Emerald Fintech"><span class="swatch sw-emerald"></span>Emerald</button>
+        <button type="button" class="theme-pill" data-theme-choice="royal" title="Royal Amethyst"><span class="swatch sw-royal"></span>Royal</button>
+        <button type="button" class="theme-pill" data-theme-choice="light" title="Clean Daylight"><span class="swatch sw-light"></span>Light</button>
+      </div>
+      <div id="topbar-user-area" class="topbar-actions hidden">
+        <span id="sse-pill" class="pill pill-safe" title="Real-time Server-Sent Events">Live Feed</span>
+        <span id="user-role-pill" class="pill pill-info">Account</span>
+        <span id="model-badge" class="pill pill-info">ML Active</span>
+        <button id="btn-notifications" class="btn btn-secondary" type="button">Alerts (<span id="notif-badge">0</span>)</button>
+        <button id="btn-sessions" class="btn btn-secondary" type="button">Sessions</button>
+        <button id="btn-export-csv" class="btn btn-secondary" type="button">Export CSV</button>
+        <button id="btn-export-pdf" class="btn btn-secondary" type="button">PDF Statement</button>
+        <button id="btn-change-password" class="btn btn-secondary" type="button">Change Password</button>
+        <button id="btn-retrain" class="btn btn-secondary super-only hidden" type="button">Retrain ML</button>
+        <button id="btn-reset" class="btn btn-ghost super-only hidden" type="button">Reset System</button>
+        <button id="btn-logout" class="btn btn-ghost" type="button">Logout</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- AUTH VIEW -->
+  <section id="login-view" class="login-wrap">
+    <div class="login-card">
+      <div class="auth-tabs">
+        <button type="button" id="tab-login" class="auth-tab active">Sign In</button>
+        <button type="button" id="tab-register" class="auth-tab">Register Account</button>
+      </div>
+
+      <!-- SIGN IN PANE -->
+      <div id="pane-login" class="auth-pane">
+        <div class="panel-header">
+          <div>
+            <span class="step-tag">AUTHENTICATION</span>
+            <h2>Sign In to SentinelBank</h2>
+          </div>
+        </div>
+
+        <form id="login-form" class="txn-form">
+          <label>
+            Email Address
+            <input type="email" id="login-email" placeholder="Enter your email" required />
+          </label>
+          <label>
+            Password
+            <input type="password" id="login-password" placeholder="Enter password" required />
+          </label>
+          <div id="login-error" class="form-error hidden"></div>
+          <button type="submit" id="btn-login" class="btn btn-primary btn-full">Sign In</button>
+          <div class="auth-links-row">
+            <button type="button" id="btn-open-forgot" class="link-btn">Forgot Password (OTP Reset)?</button>
+          </div>
+        </form>
+
+        <!-- FORGOT PASSWORD RECOVERY BOX -->
+        <div id="forgot-pw-box" class="forgot-box hidden">
+          <div class="panel-header">
+            <div>
+              <span class="step-tag">PASSWORD RECOVERY</span>
+              <h3>Reset via 6-Digit OTP</h3>
+            </div>
+            <button type="button" id="btn-close-forgot" class="triage-btn">Back</button>
+          </div>
+          <form id="forgot-request-form" class="txn-form">
+            <label>Registered Email<input type="email" id="fp-email" placeholder="Enter registered email" required /></label>
+            <button type="submit" class="btn btn-secondary btn-full">Send 6-Digit Reset OTP</button>
+          </form>
+          <form id="forgot-reset-form" class="txn-form hidden">
+            <p id="fp-otp-hint" class="muted-note"></p>
+            <label>6-Digit Reset OTP<input type="text" id="fp-otp" maxlength="6" placeholder="123456" required /></label>
+            <label>New Password (8+ chars, Upper/Lower/Digit)<input type="password" id="fp-new-pw" minlength="8" required /></label>
+            <button type="submit" class="btn btn-primary btn-full">Verify OTP &amp; Reset Password</button>
+          </form>
+          <div id="fp-status" class="form-status hidden"></div>
+          <div id="fp-error" class="form-error hidden"></div>
+        </div>
+      </div>
+
+      <!-- REGISTRATION PANE -->
+      <div id="pane-register" class="auth-pane hidden">
+        <div class="panel-header">
+          <div>
+            <span class="step-tag">NEW ACCOUNT REGISTRATION</span>
+            <h2>Create Account Request</h2>
+          </div>
+          <span class="pci-tag" id="reg-masked-preview">XXXX-XXXX-XXXX-0000</span>
+        </div>
+
+        <form id="register-form" class="txn-form">
+          <div class="role-select-box">
+            <span class="preset-label">Select Account Type (User ya Admin):</span>
+            <div class="role-toggle-grid">
+              <button type="button" class="role-option active" data-role="customer" id="btn-role-user">
+                <strong>User Account</strong>
+                <small>Personal banking &amp; card account</small>
+              </button>
+              <button type="button" class="role-option" data-role="admin" id="btn-role-admin">
+                <strong>Admin Account</strong>
+                <small>Bank review &amp; monitoring portal</small>
+              </button>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <label>
+              Account Type
+              <select id="reg-role">
+                <option value="customer" selected>User Account</option>
+                <option value="admin">Admin Account</option>
+              </select>
+            </label>
+            <label>
+              Home City
+              <select id="reg-city">
+                <option value="Ahmedabad">Ahmedabad</option>
+                <option value="Mumbai">Mumbai</option>
+                <option value="Delhi">Delhi</option>
+                <option value="Bengaluru">Bengaluru</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="form-row">
+            <label>
+              Full Name
+              <input type="text" id="reg-name" placeholder="Enter full name" required />
+            </label>
+            <label>
+              Phone Number
+              <input type="text" id="reg-phone" placeholder="Enter phone number" required />
+            </label>
+          </div>
+
+          <div class="form-row">
+            <label>
+              Email Address (Unique)
+              <input type="email" id="reg-email" placeholder="Enter email address" required />
+            </label>
+            <label>
+              Password (8+ chars, Upper/Lower/Digit)
+              <input type="password" id="reg-password" placeholder="Create strong password" minlength="8" required />
+            </label>
+          </div>
+
+          <div id="reg-customer-fields" class="txn-form">
+            <div class="form-row">
+              <label>
+                Credit Card Number (Auto-Masked)
+                <input type="text" id="reg-card" placeholder="Enter 16-digit card number" />
+              </label>
+              <label>
+                Opening Balance (₹)
+                <input type="number" id="reg-balance" value="50000" min="0" step="500" />
+              </label>
+            </div>
+            <div class="form-row">
+              <label>
+                Historical Avg Spend (₹)
+                <input type="number" id="reg-avg-spend" value="3000" min="100" step="100" />
+              </label>
+              <label>
+                Credit Limit (₹)
+                <input type="number" id="reg-credit-limit" value="150000" min="5000" step="5000" />
+              </label>
+            </div>
+          </div>
+
+          <div id="reg-message" class="form-status hidden"></div>
+          <div id="reg-error" class="form-error hidden"></div>
+          <button type="submit" id="btn-register" class="btn btn-primary btn-full">
+            Submit Registration Request
+          </button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- AUTHENTICATED PORTAL VIEW -->
+  <main id="portal-view" class="container hidden">
+    <div id="toast-banner" class="toast-banner hidden" role="status" aria-live="polite"></div>
+
+    <!-- Account Banner -->
+    <section class="account-banner panel">
+      <div class="account-meta">
+        <div>
+          <span id="banner-tag" class="step-tag">DASHBOARD</span>
+          <h2 id="banner-name">--</h2>
+          <p id="banner-details" class="muted-note">--</p>
+        </div>
+        <div class="account-badges">
+          <code id="banner-acct-no">SB-100000</code>
+          <code id="banner-card">XXXX-XXXX-XXXX-0000</code>
+          <span id="banner-card-status" class="pill pill-safe">Active</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Dashboard Navigation Tabs -->
+    <nav id="dashboard-tabs" class="dash-tabs" aria-label="Dashboard Sections">
+      <button type="button" class="dash-tab active" data-dash-tab="all">All Overview</button>
+      <button type="button" class="dash-tab staff-only hidden" data-dash-tab="accounts">Approvals &amp; Accounts</button>
+      <button type="button" class="dash-tab customer-only hidden" data-dash-tab="accounts">My Card &amp; Transfers</button>
+      <button type="button" class="dash-tab simulator-allowed hidden" data-dash-tab="simulator">Fraud Simulator</button>
+      <button type="button" class="dash-tab" data-dash-tab="transactions">Transactions &amp; Analytics</button>
+      <button type="button" class="dash-tab super-only hidden" data-dash-tab="ops">Security &amp; ML Ops</button>
+      <button type="button" class="dash-tab super-only hidden" data-dash-tab="bulk">Bulk CSV Scanner</button>
+      <button type="button" class="dash-tab staff-only hidden" data-dash-tab="audit">Audit Log</button>
+    </nav>
+
+    <!-- KPI Strip -->
+    <section class="kpi-grid" aria-label="Dashboard Metrics">
+      <article class="kpi-card super-only hidden">
+        <span class="kpi-label">Active Admins</span>
+        <strong id="kpi-admins" class="kpi-value">0</strong>
+        <span id="kpi-pending-admins" class="kpi-sub">0 pending • 0 rejected</span>
+      </article>
+      <article class="kpi-card staff-only hidden">
+        <span class="kpi-label">Approved Customers</span>
+        <strong id="kpi-customers" class="kpi-value">0</strong>
+        <span id="kpi-pending-customers" class="kpi-sub">0 pending • 0 rejected</span>
+      </article>
+      <article class="kpi-card customer-only hidden">
+        <span class="kpi-label">Available Balance</span>
+        <strong id="kpi-balance" class="kpi-value">₹0</strong>
+        <span class="kpi-sub">Protected by ML + 2FA</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label" id="kpi-total-label">Transactions</span>
+        <strong id="kpi-total" class="kpi-value">0</strong>
+        <span class="kpi-sub">ML + Geo-Velocity Engine</span>
+      </article>
+      <article class="kpi-card kpi-safe">
+        <span class="kpi-label">Genuine</span>
+        <strong id="kpi-genuine" class="kpi-value">0</strong>
+        <span class="kpi-sub">Low risk</span>
+      </article>
+      <article class="kpi-card kpi-warn">
+        <span class="kpi-label">Suspicious (2FA)</span>
+        <strong id="kpi-suspicious" class="kpi-value">0</strong>
+        <span class="kpi-sub">6-digit OTP hold</span>
+      </article>
+      <article class="kpi-card kpi-danger">
+        <span class="kpi-label">Potential Fraud</span>
+        <strong id="kpi-fraud" class="kpi-value">0</strong>
+        <span class="kpi-sub">Blocked threats</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Protected Volume</span>
+        <strong id="kpi-protected" class="kpi-value">₹0</strong>
+        <span class="kpi-sub">Flagged exposure saved</span>
+      </article>
+    </section>
+
+    <!-- 1. SUPER ADMIN DASHBOARD SECTION -->
+    <section class="workspace-grid super-only hidden" id="super-admin-section" data-section-group="accounts">
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <span class="step-tag">SUPER ADMIN ONLY • ADMIN APPROVALS</span>
+            <h2>Admin Registration Requests</h2>
+          </div>
+          <span class="pill pill-info">Protected Single Root</span>
+        </div>
+
+        <h3 class="subhead">Pending Admin Requests</h3>
+        <div class="table-wrap">
+          <table class="txn-table">
+            <thead>
+              <tr>
+                <th>Applicant</th>
+                <th>Phone &amp; City</th>
+                <th>Status</th>
+                <th>Decision</th>
+              </tr>
+            </thead>
+            <tbody id="admin-pending-body"></tbody>
+          </table>
+        </div>
+
+        <h3 class="subhead">Rejected Admin Requests</h3>
+        <div class="table-wrap">
+          <table class="txn-table">
+            <thead>
+              <tr>
+                <th>Applicant</th>
+                <th>Rejected By</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="admin-rejected-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <span class="step-tag">SUPER ADMIN ONLY • ADMIN CRUD</span>
+            <h2>Approved Bank Admins</h2>
+          </div>
+          <button type="button" id="btn-add-admin" class="btn btn-secondary">+ Add Admin</button>
+        </div>
+        <div class="table-wrap">
+          <table class="txn-table">
+            <thead>
+              <tr>
+                <th>Admin ID &amp; Name</th>
+                <th>Email &amp; Phone</th>
+                <th>City</th>
+                <th>Super Admin Actions</th>
+              </tr>
+            </thead>
+            <tbody id="admins-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. ADMIN & SUPER ADMIN SHARED SECTION -->
+    <section class="workspace-grid staff-only hidden" id="staff-management-section" data-section-group="accounts">
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <span class="step-tag">SHARED ACROSS ALL ADMINS</span>
+            <h2>Customer Registration Requests</h2>
+          </div>
+        </div>
+        <h3 class="subhead">Pending Customer Requests</h3>
+        <div class="table-wrap">
+          <table class="txn-table">
+            <thead>
+              <tr>
+                <th>Applicant &amp; Card</th>
+                <th>Contact &amp; Baseline</th>
+                <th>Status</th>
+                <th>Accept / Reject</th>
+              </tr>
+            </thead>
+            <tbody id="customer-pending-body"></tbody>
+          </table>
+        </div>
+
+        <h3 class="subhead">Rejected Customer Requests</h3>
+        <div class="table-wrap">
+          <table class="txn-table">
+            <thead>
+              <tr>
+                <th>Applicant</th>
+                <th>Email</th>
+                <th>Rejected By</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="customer-rejected-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <span class="step-tag" id="customers-dir-tag">APPROVED CUSTOMERS</span>
+            <h2 id="customers-dir-title">All Approved Customer Accounts</h2>
+          </div>
+          <button type="button" id="btn-add-customer" class="btn btn-secondary super-only hidden">+ Add Customer</button>
+        </div>
+
+        <div class="bank-api-box super-only hidden" id="bank-api-panel">
+          <div class="bank-api-top">
+            <div>
+              <strong>Core Banking API:</strong>
+              <code>POST /api/bank/ingest</code>
+            </div>
+            <button type="button" id="btn-rotate-key" class="triage-btn">Rotate Key</button>
+          </div>
+          <div class="bank-api-key-row">
+            <span>Header <code>X-Bank-API-Key</code>:</span>
+            <code id="bank-api-key">sb_live_...</code>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="txn-table">
+            <thead>
+              <tr>
+                <th>Account &amp; Customer</th>
+                <th>Card &amp; Balance</th>
+                <th>Txns / Alerts</th>
+                <th>Card Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="customers-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. CUSTOMER PROFILE & FUND TRANSFER (Customer Dashboard ONLY) -->
+    <section class="workspace-grid customer-only hidden" id="customer-profile-section" data-section-group="accounts">
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <span class="step-tag">CUSTOMER DASHBOARD • MY PROFILE</span>
+            <h2>My Approved Bank Account &amp; Balance</h2>
+          </div>
+          <span class="pill pill-safe">Active</span>
+        </div>
+        <div id="customer-virtual-card" class="virtual-card">
+          <div class="vc-top">
+            <span class="vc-bank">SENTINELBANK PLATINUM</span>
+            <span id="vc-status-badge" class="pill pill-safe">ACTIVE</span>
+          </div>
+          <div class="vc-chip"></div>
+          <div id="vc-number" class="vc-number">XXXX XXXX XXXX 0000</div>
+          <div class="vc-bottom">
+            <div><small>CARDHOLDER</small><strong id="vc-holder">--</strong></div>
+            <div><small>ACCOUNT</small><strong id="vc-acct">--</strong></div>
+            <div><small>BALANCE</small><strong id="vc-balance">₹0</strong></div>
+          </div>
+        </div>
+        <div class="utilization-box">
+          <div class="bar-label-line">
+            <span>Daily Spend Cap Usage</span>
+            <strong id="daily-cap-label">₹0 / ₹0</strong>
+          </div>
+          <div class="bar-track"><div id="daily-cap-bar" class="bar-fill" style="width: 0%"></div></div>
+        </div>
+
+        <div class="card-controls-box">
+          <h3 class="subhead">Card Controls &amp; Limits</h3>
+          <div class="toggle-grid">
+            <label class="toggle-chip">
+              <input type="checkbox" id="ctrl-card-frozen" />
+              <span>Freeze Card</span>
+            </label>
+            <label class="toggle-chip">
+              <input type="checkbox" id="ctrl-online-enabled" checked />
+              <span>Online Payments</span>
+            </label>
+            <label class="toggle-chip">
+              <input type="checkbox" id="ctrl-intl-enabled" checked />
+              <span>International</span>
+            </label>
+          </div>
+          <div class="form-row">
+            <label>Daily Spend Limit (₹)<input type="number" id="ctrl-daily-limit" min="500" step="500" /></label>
+            <button type="button" id="btn-save-card-controls" class="btn btn-primary" style="align-self:end;">Save Card Controls</button>
+          </div>
+        </div>
+
+        <div class="profile-grid" id="customer-profile-grid"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <span class="step-tag">INSTANT BANK TRANSFER • ML PROTECTED</span>
+            <h2>Send Money (Customer-to-Customer)</h2>
+          </div>
+        </div>
+        <form id="transfer-form" class="txn-form">
+          <label>
+            Recipient Email or Account Number (e.g. SB-100002)
+            <input type="text" id="txf-recipient" placeholder="Enter recipient email or SB-XXXXXX" required />
+          </label>
+          <div class="form-row">
+            <label>
+              Transfer Amount (₹)
+              <input type="number" id="txf-amount" value="1500" min="1" step="1" required />
+            </label>
+            <label>
+              Current Location
+              <select id="txf-location">
+                <option value="Ahmedabad">Ahmedabad</option>
+                <option value="Mumbai">Mumbai</option>
+                <option value="Delhi">Delhi</option>
+                <option value="Bengaluru">Bengaluru</option>
+                <option value="International">International</option>
+              </select>
+            </label>
+          </div>
+          <div class="form-row">
+            <label>
+              Device Trust
+              <select id="txf-device">
+                <option value="trusted">Trusted Known Device</option>
+                <option value="new">New / Unrecognized Device</option>
+              </select>
+            </label>
+            <label>
+              Hour (0–23)
+              <input type="number" id="txf-hour" value="12" min="0" max="23" required />
+            </label>
+          </div>
+          <div id="txf-error" class="form-error hidden"></div>
+          <button type="submit" id="btn-transfer" class="btn btn-primary btn-full">Send Transfer with Fraud Check</button>
+        </form>
+
+        <div class="whitelist-box">
+          <h3 class="subhead">Trusted Payee &amp; Merchant Whitelist</h3>
+          <form id="whitelist-form" class="whitelist-row">
+            <select id="wl-type">
+              <option value="merchant">Merchant</option>
+              <option value="recipient">Payee (Email/Acct)</option>
+            </select>
+            <input type="text" id="wl-value" placeholder="e.g. Electronics or SB-100002" required />
+            <button type="submit" class="btn btn-secondary">Trust</button>
+          </form>
+          <div id="whitelist-items" class="whitelist-chips"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODALS -->
+    <!-- Add User Modal -->
+    <div id="add-modal" class="modal-backdrop hidden">
+      <div class="modal-card panel">
+        <div class="panel-header">
+          <div>
+            <span class="step-tag">SUPER ADMIN ONLY • CREATE ACCOUNT</span>
+            <h2 id="add-modal-title">Add New Account</h2>
+          </div>
+          <button type="button" id="btn-close-add" class="btn btn-ghost">Close</button>
+        </div>
+        <form id="add-user-form" class="txn-form">
+          <input type="hidden" id="add-role" value="customer" />
+          <div class="form-row">
+            <label>Full Name<input type="text" id="add-full-name" placeholder="Enter full name" required /></label>
+            <label>Phone Number<input type="text" id="add-phone" placeholder="Enter phone number" required /></label>
+          </div>
+          <div class="form-row">
+            <label>Email Address<input type="email" id="add-email" placeholder="Enter email address" required /></label>
+            <label>Password (8+ chars, Upper/Lower/Digit)<input type="password" id="add-password" placeholder="Create strong password" minlength="8" required /></label>
+          </div>
+          <label>
+            Home City
+            <select id="add-home-city">
+              <option value="Ahmedabad">Ahmedabad</option>
+              <option value="Mumbai">Mumbai</option>
+              <option value="Delhi">Delhi</option>
+              <option value="Bengaluru">Bengaluru</option>
+            </select>
+          </label>
+          <div id="add-customer-fields" class="txn-form">
+            <div class="form-row">
+              <label>Credit Card Number<input type="text" id="add-card-number" placeholder="Enter 16-digit card number" /></label>
+              <label>Opening Balance (₹)<input type="number" id="add-balance" value="50000" min="0" step="500" /></label>
+            </div>
+            <div class="form-row">
+              <label>Historical Avg Spend (₹)<input type="number" id="add-avg-spend" value="3500" min="100" step="100" /></label>
+              <label>Credit Limit (₹)<input type="number" id="add-credit-limit" value="150000" min="5000" step="5000" /></label>
+            </div>
+          </div>
+          <div id="add-error" class="form-error hidden"></div>
+          <button type="submit" class="btn btn-primary btn-full">Create Account</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Edit User Modal -->
+    <div id="edit-modal" class="modal-backdrop hidden">
+      <div class="modal-card panel">
+        <div class="panel-header">
+          <div>
+            <span class="step-tag">SUPER ADMIN ONLY • EDIT ACCOUNT</span>
+            <h2 id="edit-modal-title">Edit Account</h2>
+          </div>
+          <button type="button" id="btn-close-modal" class="btn btn-ghost">Close</button>
+        </div>
+        <form id="edit-user-form" class="txn-form">
+          <input type="hidden" id="edit-user-id" />
+          <input type="hidden" id="edit-user-role" />
+          <div class="form-row">
+            <label>Full Name<input type="text" id="edit-full-name" required /></label>
+            <label>Phone Number<input type="text" id="edit-phone" required /></label>
+          </div>
+          <label>
+            Home City
+            <select id="edit-home-city">
+              <option value="Ahmedabad">Ahmedabad</option>
+              <option value="Mumbai">Mumbai</option>
+              <option value="Delhi">Delhi</option>
+              <option value="Bengaluru">Bengaluru</option>
+            </select>
+          </label>
+          <div id="edit-customer-only-fields" class="txn-form">
+            <div class="form-row">
+              <label>Balance (₹)<input type="number" id="edit-balance" min="0" step="100" /></label>
+              <label>Historical Avg Spend (₹)<input type="number" id="edit-avg-spend" min="100" step="100" /></label>
+            </div>
+            <div class="form-row">
+              <label>Credit Limit (₹)<input type="number" id="edit-credit-limit" min="5000" step="5000" /></label>
+              <label>
+                Card Status
+                <select id="edit-card-status">
+                  <option value="Active">Active</option>
+                  <option value="Frozen">Frozen</option>
+                </select>
+              </label>
+            </div>
+          </div>
+          <div id="edit-error" class="form-error hidden"></div>
+          <button type="submit" class="btn btn-primary btn-full">Save Changes</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Change Password Modal -->
+    <div id="password-modal" class="modal-backdrop hidden">
+      <div class="modal-card panel">
+        <div class="panel-header">
+          <div>
+            <span class="step-tag">ACCOUNT SECURITY</span>
+            <h2>Change Password</h2>
+          </div>
+          <button type="button" id="btn-close-pw" class="btn btn-ghost">Close</button>
+        </div>
+        <form id="password-form" class="txn-form">
+          <label>Current Password<input type="password" id="pw-old" required /></label>
+          <label>New Password (8+ chars, Upper/Lower/Digit)<input type="password" id="pw-new" minlength="8" required /></label>
+          <div id="pw-error" class="form-error hidden"></div>
+          <button type="submit" class="btn btn-primary btn-full">Update Password</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- 2FA OTP Challenge Modal -->
+    <div id="otp-modal" class="modal-backdrop hidden">
+      <div class="modal-card panel">
+        <div class="panel-header">
+          <div>
+            <span class="step-tag">2FA STEP-UP VERIFICATION</span>
+            <h2>Enter 6-Digit Bank OTP</h2>
+          </div>
+          <button type="button" id="btn-close-otp" class="btn btn-ghost">Close</button>
+        </div>
+        <p id="otp-hint" class="muted-note">Enter the 6-digit verification code sent to your device.</p>
+        <form id="otp-form" class="txn-form">
+          <input type="hidden" id="otp-txn-id" />
+          <label>6-Digit OTP Code<input type="text" id="otp-code-input" maxlength="6" placeholder="123456" required /></label>
+          <div id="otp-error" class="form-error hidden"></div>
+          <button type="submit" class="btn btn-primary btn-full">Verify OTP &amp; Settle Transaction</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Notifications Modal -->
+    <div id="notif-modal" class="modal-backdrop hidden">
+      <div class="modal-card panel">
+        <div class="panel-header">
+          <div>
+            <span class="step-tag">SECURITY &amp; ACCOUNT ALERTS</span>
+            <h2>Notifications</h2>
+          </div>
+          <div class="triage-btns">
+            <button type="button" id="btn-mark-read" class="btn btn-secondary">Mark All Read</button>
+            <button type="button" id="btn-close-notif" class="btn btn-ghost">Close</button>
+          </div>
+        </div>
+        <div id="notif-list" class="signals-list"></div>
+      </div>
+    </div>
+
+    <!-- Active Sessions Modal -->
+    <div id="sessions-modal" class="modal-backdrop hidden">
+      <div class="modal-card panel modal-wide">
+        <div class="panel-header">
+          <div>
+            <span class="step-tag">DEVICE &amp; SESSION SECURITY</span>
+            <h2>Active Login Sessions</h2>
+          </div>
+          <div class="triage-btns">
+            <button type="button" id="btn-revoke-others" class="btn btn-secondary">Logout Other Devices</button>
+            <button type="button" id="btn-revoke-all" class="btn btn-danger-solid">Logout All Devices</button>
+            <button type="button" id="btn-close-sessions" class="btn btn-ghost">Close</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="txn-table">
+            <thead>
+              <tr>
+                <th>Account</th>
+                <th>IP &amp; Device</th>
+                <th>Last Active</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="sessions-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Confirm Modal -->
+    <div id="confirm-modal" class="modal-backdrop hidden">
+      <div class="modal-card panel">
+        <div class="panel-header">
+          <div>
+            <span class="step-tag">CONFIRM ACTION</span>
+            <h2 id="confirm-title">Confirm</h2>
+          </div>
+          <button type="button" id="btn-confirm-cancel" class="btn btn-ghost">Cancel</button>
+        </div>
+        <p id="confirm-message" class="muted-note">Are you sure?</p>
+        <div class="confirm-actions">
+          <button type="button" id="btn-confirm-no" class="btn btn-secondary">Cancel</button>
+          <button type="button" id="btn-confirm-ok" class="btn btn-danger-solid">Confirm</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TRANSACTION SIMULATOR & ASSESSMENT -->
+    <section class="workspace-grid simulator-allowed hidden" id="simulator-section" data-section-group="simulator">
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <span class="step-tag">STEP 1 • TRANSACTION INPUT</span>
+            <h2 id="sim-title">Simulate Card Transaction</h2>
+          </div>
+          <span class="pci-tag" id="sim-card-preview">XXXX-XXXX-XXXX-0000</span>
+        </div>
+
+        <div class="preset-bar">
+          <span class="preset-label">Quick Test Scenarios:</span>
+          <div class="preset-buttons">
+            <button type="button" class="preset-btn" data-preset="normal">Normal Local Spend</button>
+            <button type="button" class="preset-btn preset-danger" data-preset="attack">International Fraud Attack (₹85,000)</button>
+            <button type="button" class="preset-btn preset-warn" data-preset="legit_big">Legit Big Purchase (₹85,000 Local)</button>
+            <button type="button" class="preset-btn" data-preset="velocity">2:15 AM Velocity Burst (₹14,500)</button>
+          </div>
+        </div>
+
+        <form id="txn-form" class="txn-form">
+          <label id="sim-customer-wrap" class="super-only hidden">
+            Select Customer Account
+            <select id="sim-customer-id"></select>
+          </label>
+
+          <div class="form-row">
+            <label>Transaction Amount (₹)<input type="number" id="amount" value="2000" min="1" step="1" required /></label>
+            <label>
+              Transaction Location
+              <select id="location">
+                <option value="Ahmedabad">Ahmedabad</option>
+                <option value="Mumbai">Mumbai</option>
+                <option value="Delhi">Delhi</option>
+                <option value="Bengaluru">Bengaluru</option>
+                <option value="International">International (Foreign IP/POS)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="form-row">
+            <label>
+              Transaction Frequency
+              <select id="frequency">
+                <option value="Normal">Normal</option>
+                <option value="High">High</option>
+                <option value="Very High">Very High</option>
+              </select>
+            </label>
+            <label>
+              Merchant Category
+              <select id="merchant">
+                <option value="Retail">Retail / Shopping</option>
+                <option value="Groceries">Groceries / Daily</option>
+                <option value="Dining">Dining / Food</option>
+                <option value="Electronics">Electronics</option>
+                <option value="Travel">Travel / Flight</option>
+                <option value="Jewelry">Jewelry / Luxury</option>
+                <option value="Crypto">Crypto / Digital Assets</option>
+                <option value="Gaming">Online Gaming / Gift Cards</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="form-row">
+            <label>
+              Device Trust Status
+              <select id="device">
+                <option value="trusted">Trusted Known Device</option>
+                <option value="new">New / Unrecognized Device</option>
+              </select>
+            </label>
+            <label>Transaction Hour (0–23)<input type="number" id="hour" value="10" min="0" max="23" required /></label>
+          </div>
+
+          <div id="txn-error" class="form-error hidden"></div>
+          <button type="submit" id="btn-submit" class="btn btn-primary btn-full">Run 5-Step Fraud Detection Check</button>
+        </form>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <span class="step-tag">STEPS 2–5 • DATA ANALYSIS → ML → ALERT</span>
+            <h2>Real-Time Fraud Assessment</h2>
+          </div>
+          <span id="verdict-pill" class="pill pill-info">Ready</span>
+        </div>
+
+        <div id="pipeline-steps" class="pipeline-list"></div>
+
+        <div id="alert-banner" class="alert-box alert-safe">
+          <div class="alert-score-ring">
+            <svg class="gauge-svg" viewBox="0 0 92 92" aria-hidden="true">
+              <circle class="gauge-track" cx="46" cy="46" r="38"></circle>
+              <circle id="risk-gauge-arc" class="gauge-arc" cx="46" cy="46" r="38"></circle>
+            </svg>
+            <div class="gauge-center">
+              <span id="combined-risk-score" class="score-num">--</span>
+              <span class="score-cap">RISK / 100</span>
+            </div>
+          </div>
+          <div class="alert-details">
+            <h3 id="verdict-title">Select or run a transaction</h3>
+            <p id="verdict-action">ML score, Geo-Velocity, and cyber risk signals appear here.</p>
+            <div class="score-breakdown">
+              <span>ML Fraud Prob: <strong id="ml-prob">--%</strong></span>
+              <span>Rule Score: <strong id="rule-score">--/100</strong></span>
+              <span>Token: <code id="card-token">tok_...</code></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="signals-section">
+          <h3>Multi-Factor Risk Breakdown</h3>
+          <div id="signals-list" class="signals-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TRANSACTIONS TABLE (WITH SEARCH & PAGINATION) + ANALYTICS & CHARTS -->
+    <section class="bottom-grid" id="transactions-section" data-section-group="transactions">
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <span class="step-tag" id="feed-tag">ACCOUNT ACTIVITY</span>
+            <h2 id="feed-title">Transactions &amp; Security Alerts</h2>
+          </div>
+          <div class="filter-row">
+            <input type="text" id="txn-search" class="search-input" placeholder="Search ID, city, merchant..." />
+            <select id="filter-customer" class="staff-only hidden"><option value="">All Customers</option></select>
+            <select id="filter-verdict" class="staff-only hidden">
+              <option value="ALL">All Verdicts</option>
+              <option value="Potential Fraud">Potential Fraud</option>
+              <option value="Suspicious">Suspicious</option>
+              <option value="Genuine">Genuine</option>
+            </select>
+            <button type="button" id="btn-clear-filters" class="triage-btn">Clear</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="txn-table">
+            <thead>
+              <tr>
+                <th>Time &amp; ID</th>
+                <th>Cardholder / Card</th>
+                <th>Amount &amp; Context</th>
+                <th>ML / Risk</th>
+                <th>Verdict &amp; Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="txn-table-body"></tbody>
+          </table>
+        </div>
+
+        <div class="pagination-bar">
+          <button type="button" id="btn-prev-page" class="triage-btn">Prev</button>
+          <span id="page-indicator" class="muted-note">Page 1 of 1 (0 items)</span>
+          <button type="button" id="btn-next-page" class="triage-btn">Next</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <span class="step-tag">ML MODEL &amp; VISUAL ANALYTICS</span>
+            <h2>Model Metrics &amp; Risk Charts</h2>
+          </div>
+          <span id="dataset-meta" class="muted-note">Random Forest</span>
+        </div>
+
+        <div class="metrics-mini-grid">
+          <div class="metric-chip"><span>Accuracy</span><strong id="m-accuracy">--%</strong></div>
+          <div class="metric-chip"><span>Precision</span><strong id="m-precision">--%</strong></div>
+          <div class="metric-chip"><span>Recall</span><strong id="m-recall">--%</strong></div>
+          <div class="metric-chip"><span>ROC-AUC</span><strong id="m-auc">--%</strong></div>
+        </div>
+
+        <h3 class="subhead">Verdict Distribution</h3>
+        <div class="donut-row">
+          <svg id="verdict-donut-svg" class="donut-svg" viewBox="0 0 110 110" aria-label="Verdict Distribution Chart"></svg>
+          <div id="chart-verdicts" class="feature-bars donut-bars"></div>
+        </div>
+
+        <h3 class="subhead">Daily Safe vs Suspicious vs Fraud Trend</h3>
+        <div class="trend-chart-wrap">
+          <svg id="trend-chart-svg" class="trend-svg" viewBox="0 0 360 120" aria-label="Time-Series Fraud Trend Chart"></svg>
+        </div>
+
+        <h3 class="subhead">Top Location Exposure (₹)</h3>
+        <div id="chart-locations" class="feature-bars"></div>
+
+        <h3 class="subhead">Multi-Model ML Comparison</h3>
+        <div id="model-comparison-box" class="comparison-grid"></div>
+
+        <h3 class="subhead">Random Forest Feature Weights</h3>
+        <div id="feature-bars" class="feature-bars"></div>
+
+        <h3 class="subhead">Test Set Confusion Matrix</h3>
+        <div id="confusion-grid" class="confusion-grid"></div>
+      </div>
+    </section>
+
+    <!-- SECURITY & ML OPS SECTION (Super Admin Only) -->
+    <section class="workspace-grid super-only hidden" id="security-ops-section" data-section-group="ops">
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <span class="step-tag">SUPER ADMIN • RISK TUNING &amp; UNLOCK</span>
+            <h2>Fraud Risk Engine &amp; Locked Accounts</h2>
+          </div>
+        </div>
+
+        <form id="risk-config-form" class="txn-form">
+          <div class="form-row">
+            <label>2FA OTP Threshold (<span id="lbl-otp-thr">35</span>)<input type="range" id="cfg-otp-thr" min="15" max="70" step="1" value="35" /></label>
+            <label>Auto-Block Threshold (<span id="lbl-blk-thr">68</span>)<input type="range" id="cfg-blk-thr" min="40" max="92" step="1" value="68" /></label>
+          </div>
+          <label>ML Model Weight vs Rules (<span id="lbl-ml-weight">60%</span> ML / <span id="lbl-rule-weight">40%</span> Rules)
+            <input type="range" id="cfg-ml-weight" min="20" max="90" step="5" value="60" />
+          </label>
+          <div class="toggle-grid">
+            <label class="toggle-chip"><input type="checkbox" class="rule-toggle" data-rule="spend_spike" checked /><span>Spend Spike</span></label>
+            <label class="toggle-chip"><input type="checkbox" class="rule-toggle" data-rule="impossible_travel" checked /><span>Impossible Travel</span></label>
+            <label class="toggle-chip"><input type="checkbox" class="rule-toggle" data-rule="geo_location" checked /><span>Geo-Location</span></label>
+            <label class="toggle-chip"><input type="checkbox" class="rule-toggle" data-rule="velocity" checked /><span>Velocity Burst</span></label>
+            <label class="toggle-chip"><input type="checkbox" class="rule-toggle" data-rule="new_device" checked /><span>New Device</span></label>
+            <label class="toggle-chip"><input type="checkbox" class="rule-toggle" data-rule="odd_hour" checked /><span>Odd-Hour</span></label>
+            <label class="toggle-chip"><input type="checkbox" class="rule-toggle" data-rule="high_risk_merchant" checked /><span>High-Risk Merchant</span></label>
+          </div>
+          <button type="submit" class="btn btn-primary btn-full">Save Fraud Rules &amp; Thresholds</button>
+        </form>
+
+        <h3 class="subhead">Brute-Force Locked Accounts</h3>
+        <div class="table-wrap">
+          <table class="txn-table">
+            <thead>
+              <tr>
+                <th>Email &amp; IP</th>
+                <th>Failures</th>
+                <th>Time Left</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="locked-accounts-body"></tbody>
+          </table>
+        </div>
+
+        <h3 class="subhead">1-Click SQLite Database Backup &amp; Restore</h3>
+        <div class="backup-row">
+          <button type="button" id="btn-db-backup" class="btn btn-secondary">Download .DB Backup</button>
+          <input type="file" id="restore-db-file" accept=".db,.sqlite" class="hidden" />
+          <button type="button" id="btn-db-restore" class="btn btn-danger-solid">Restore from .DB File</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <span class="step-tag">SUPER ADMIN • CUSTOM ML &amp; ALERT CHANNELS</span>
+            <h2>Custom Dataset Training &amp; SMTP / Webhook</h2>
+          </div>
+        </div>
+
+        <h3 class="subhead">Train ML on Custom Labeled CSV Dataset</h3>
+        <div class="triage-btns">
+          <input type="file" id="custom-ml-file" accept=".csv" class="hidden" />
+          <button type="button" id="btn-upload-ml-csv" class="btn btn-secondary">Upload Labeled .CSV</button>
+          <button type="button" id="btn-load-sample-ml" class="btn btn-ghost">Load Sample Training CSV</button>
+        </div>
+        <textarea id="custom-ml-input" class="csv-textarea" rows="4" placeholder="amount,avg_spend,home_city,location,frequency,merchant,device,hour,label"></textarea>
+        <button type="button" id="btn-train-custom-ml" class="btn btn-primary">Train &amp; Compare Models</button>
+
+        <h3 class="subhead">Real Email (SMTP) &amp; Webhook Notifications</h3>
+        <form id="alert-channels-form" class="txn-form">
+          <div class="toggle-grid">
+            <label class="toggle-chip"><input type="checkbox" id="ch-webhook-enabled" /><span>Enable Webhook</span></label>
+            <label class="toggle-chip"><input type="checkbox" id="ch-smtp-enabled" /><span>Enable SMTP Email</span></label>
+          </div>
+          <label>Webhook URL (Slack / Discord / Endpoint)<input type="url" id="ch-webhook-url" placeholder="https://hooks.slack.com/services/..." /></label>
+          <div class="form-row">
+            <label>SMTP Host<input type="text" id="ch-smtp-host" placeholder="smtp.gmail.com" /></label>
+            <label>SMTP Port<input type="number" id="ch-smtp-port" value="587" /></label>
+          </div>
+          <div class="form-row">
+            <label>SMTP Username<input type="text" id="ch-smtp-user" placeholder="alerts@bank.in" /></label>
+            <label>SMTP Password<input type="password" id="ch-smtp-pass" placeholder="Leave blank to keep existing" /></label>
+          </div>
+          <label>From Email<input type="email" id="ch-smtp-from" value="alerts@sentinelbank.in" /></label>
+          <div class="triage-btns">
+            <button type="submit" class="btn btn-primary">Save Alert Channels</button>
+            <button type="button" id="btn-test-webhook" class="btn btn-secondary">Test Webhook</button>
+            <button type="button" id="btn-test-smtp" class="btn btn-secondary">Test SMTP</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- BULK CSV FRAUD SCANNER (Super Admin Only) -->
+    <section class="panel super-only hidden" id="bulk-scan-section" data-section-group="bulk">
+      <div class="panel-header">
+        <div>
+          <span class="step-tag">SUPER ADMIN • BATCH RISK ANALYZER</span>
+          <h2>Bulk CSV Fraud Scanner</h2>
+        </div>
+        <div class="triage-btns">
+          <input type="file" id="bulk-csv-file" accept=".csv" class="hidden" />
+          <button type="button" id="btn-upload-csv" class="btn btn-secondary">Upload .CSV</button>
+          <button type="button" id="btn-load-sample-csv" class="btn btn-ghost">Load Template</button>
+        </div>
+      </div>
+      <textarea id="bulk-csv-input" class="csv-textarea" rows="4" placeholder="customer_email,amount,location,frequency,merchant,device,hour"></textarea>
+      <button type="button" id="btn-run-bulk" class="btn btn-primary">Run Batch Fraud Scan</button>
+      <div id="bulk-summary" class="muted-note"></div>
+      <div class="table-wrap">
+        <table class="txn-table">
+          <thead>
+            <tr>
+              <th>Row</th>
+              <th>Cardholder</th>
+              <th>Amount</th>
+              <th>Location</th>
+              <th>ML Prob</th>
+              <th>Risk</th>
+              <th>Verdict</th>
+            </tr>
+          </thead>
+          <tbody id="bulk-results-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SECURITY AUDIT LOG (Admin & Super Admin) -->
+    <section class="panel staff-only hidden" id="audit-log-section" data-section-group="audit">
+      <div class="panel-header">
+        <div>
+          <span class="step-tag">IMMUTABLE SECURITY TRAIL</span>
+          <h2>System Audit Log (Approvals, Rejections, Edits, Deletions &amp; Lockouts)</h2>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="txn-table">
+          <thead>
+            <tr>
+              <th>Timestamp</th>
+              <th>Actor</th>
+              <th>Action</th>
+              <th>Target</th>
+              <th>Details</th>
+            </tr>
+          </thead>
+          <tbody id="audit-log-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

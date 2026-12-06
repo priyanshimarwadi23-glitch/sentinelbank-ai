@@ -1,0 +1,76 @@
+{
+  "algorithm": "Random Forest Classifier (NumPy ML Engine)",
+  "dataset_source": "SentinelBank Synthetic + Feedback",
+  "dataset_size": 3500,
+  "train_samples": 2730,
+  "test_samples": 770,
+  "feedback_samples_used": 0,
+  "fraud_rate_percent": 32.0,
+  "accuracy": 96.49,
+  "precision": 90.41,
+  "recall": 99.59,
+  "f1_score": 94.78,
+  "roc_auc": 99.77,
+  "confusion_matrix": {
+    "true_negative": 498,
+    "false_positive": 26,
+    "false_negative": 1,
+    "true_positive": 245
+  },
+  "model_comparison": [
+    {
+      "name": "Random Forest (Active)",
+      "accuracy": 96.49,
+      "precision": 90.41,
+      "recall": 99.59,
+      "f1_score": 94.78,
+      "roc_auc": 99.77
+    },
+    {
+      "name": "Logistic Regression (Baseline)",
+      "accuracy": 96.36,
+      "precision": 90.67,
+      "recall": 98.78,
+      "f1_score": 94.55,
+      "roc_auc": 99.72
+    }
+  ],
+  "feature_importances": [
+    {
+      "feature": "frequency_level",
+      "label": "Transaction Velocity",
+      "importance": 32.23
+    },
+    {
+      "feature": "location_risk",
+      "label": "Geo-Location Risk",
+      "importance": 17.33
+    },
+    {
+      "feature": "amount",
+      "label": "Transaction Amount (\u20b9)",
+      "importance": 13.65
+    },
+    {
+      "feature": "is_new_device",
+      "label": "Unrecognized Device",
+      "importance": 13.57
+    },
+    {
+      "feature": "amount_ratio",
+      "label": "Spend Deviation Ratio",
+      "importance": 11.68
+    },
+    {
+      "feature": "merchant_risk",
+      "label": "Merchant Category Risk",
+      "importance": 9.58
+    },
+    {
+      "feature": "is_unusual_hour",
+      "label": "Odd-Hour Activity",
+      "importance": 1.95
+    }
+  ],
+  "trained_at": "2026-12-03T07:16:24.937604+00:00"
+}
